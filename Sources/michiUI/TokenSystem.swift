@@ -6,7 +6,6 @@
 //
 
 import SwiftUI
-import UIKit
 import CoreText
 
 /// Token-based design system for fonts and colors
@@ -172,13 +171,13 @@ public struct CustomFont {
         
         // After registration, list all available fonts
         print("\n=== All Available Fonts ===")
-        for family in UIFont.familyNames.sorted() {
-            let fonts = UIFont.fontNames(forFamilyName: family)
-            if family.lowercased().contains("karu") || fonts.contains(where: { $0.lowercased().contains("karu") }) {
-                print("Family: \(family)")
-                for font in fonts {
-                    print("  - \(font)")
-                }
+        let matching = PlatformFontRegistry.matchingFontFamilies { family, fonts in
+            family.lowercased().contains("karu") || fonts.contains(where: { $0.lowercased().contains("karu") })
+        }
+        for (family, fonts) in matching {
+            print("Family: \(family)")
+            for font in fonts {
+                print("  - \(font)")
             }
         }
         print("===========================\n")
@@ -206,7 +205,7 @@ public struct CustomFont {
             print("  SUCCESS: Font registered")
             // Verify it's available
             if let postScriptName = font.postScriptName as String? {
-                if UIFont(name: postScriptName, size: 12) != nil {
+                if PlatformFontRegistry.isFontAvailable(named: postScriptName) {
                     print("  Verified: Font is available as '\(postScriptName)'")
                 } else {
                     print("  WARNING: Font registered but not found by name '\(postScriptName)'")
@@ -327,8 +326,8 @@ extension Font {
         
         // Try to find the registered font name
         for fontName in fontNames {
-            if let font = UIFont(name: fontName, size: size) {
-                return Font(font)
+            if let font = PlatformFontRegistry.swiftUIFont(named: fontName, size: size) {
+                return font
             }
         }
         
@@ -346,39 +345,39 @@ extension Font {
             // Bold weight
             let boldNames = ["Karu-Bold", "Karu Bold", "karu-bold"]
             for name in boldNames {
-                if let boldFont = UIFont(name: name, size: size) {
-                    return Font(boldFont)
+                if let boldFont = PlatformFontRegistry.swiftUIFont(named: name, size: size) {
+                    return boldFont
                 }
             }
         case .medium:
             // Medium weight
             let mediumNames = ["Karu-Medium", "Karu Medium", "karu-medium"]
             for name in mediumNames {
-                if let mediumFont = UIFont(name: name, size: size) {
-                    return Font(mediumFont)
+                if let mediumFont = PlatformFontRegistry.swiftUIFont(named: name, size: size) {
+                    return mediumFont
                 }
             }
         case .light:
             // Light weight
             let lightNames = ["Karu-Light", "Karu Light", "karu-light"]
             for name in lightNames {
-                if let lightFont = UIFont(name: name, size: size) {
-                    return Font(lightFont)
+                if let lightFont = PlatformFontRegistry.swiftUIFont(named: name, size: size) {
+                    return lightFont
                 }
             }
         case .ultraLight, .thin:
             // Extra light weight
             let extralightNames = ["Karu-ExtraLight", "Karu ExtraLight", "karu-extralight", "KaruExtralight"]
             for name in extralightNames {
-                if let extralightFont = UIFont(name: name, size: size) {
-                    return Font(extralightFont)
+                if let extralightFont = PlatformFontRegistry.swiftUIFont(named: name, size: size) {
+                    return extralightFont
                 }
             }
             // Fallback to light if extra light not found
             let lightNames = ["Karu-Light", "Karu Light", "karu-light"]
             for name in lightNames {
-                if let lightFont = UIFont(name: name, size: size) {
-                    return Font(lightFont)
+                if let lightFont = PlatformFontRegistry.swiftUIFont(named: name, size: size) {
+                    return lightFont
                 }
             }
         default:
@@ -390,7 +389,7 @@ extension Font {
         // This allows .bold() to work while maintaining the size
         let regularNames = ["Karu-Regular", "Karu Regular", "karu-regular"]
         for name in regularNames {
-            if UIFont(name: name, size: size) != nil {
+            if PlatformFontRegistry.isFontAvailable(named: name) {
                 // Use Font.custom() - this preserves size when .bold() is applied
                 return Font.custom(name, size: size)
             }
@@ -419,8 +418,8 @@ struct KaruBoldModifier: ViewModifier {
         // Try to find bold font with the specified size
         let boldNames = ["Karu-Bold", "Karu Bold", "karu-bold"]
         for name in boldNames {
-            if let boldFont = UIFont(name: name, size: size) {
-                return AnyView(content.font(Font(boldFont)))
+            if let boldFont = PlatformFontRegistry.swiftUIFont(named: name, size: size) {
+                return AnyView(content.font(boldFont))
             }
         }
         

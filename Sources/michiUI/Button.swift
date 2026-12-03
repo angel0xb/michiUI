@@ -6,7 +6,6 @@
 //
 
 import SwiftUI
-import UIKit
 
 public struct MichiButton: View {
 
@@ -329,18 +328,14 @@ public struct MichiButton: View {
 
 private extension Color {
     func mix(with other: Color, amount: Double) -> Color {
-        let ui = UIColor(self)
-        let o = UIColor(other)
-        var r1: CGFloat = 0, g1: CGFloat = 0, b1: CGFloat = 0, a1: CGFloat = 0
-        var r2: CGFloat = 0, g2: CGFloat = 0, b2: CGFloat = 0, a2: CGFloat = 0
-        ui.getRed(&r1, green: &g1, blue: &b1, alpha: &a1)
-        o.getRed(&r2, green: &g2, blue: &b2, alpha: &a2)
+        let c1 = PlatformColorComponents.rgba(from: self)
+        let c2 = PlatformColorComponents.rgba(from: other)
         let t = CGFloat(amount)
         return Color(
-            red: Double(r1 + (r2 - r1) * t),
-            green: Double(g1 + (g2 - g1) * t),
-            blue: Double(b1 + (b2 - b1) * t),
-            opacity: Double(a1 + (a2 - a1) * t)
+            red: Double(c1.r + (c2.r - c1.r) * t),
+            green: Double(c1.g + (c2.g - c1.g) * t),
+            blue: Double(c1.b + (c2.b - c1.b) * t),
+            opacity: Double(c1.a + (c2.a - c1.a) * t)
         )
     }
 }
