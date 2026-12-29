@@ -98,14 +98,16 @@ public struct CustomFont {
     public static func register() {
         guard !isRegistered else { return }
         isRegistered = true
-        
-        print("=== Font Registration Debug ===")
-        
+        var registeredCount = 0
+        var failed: [String] = []
+
         // Register Microgramma font - try different paths
-        if let fontURL = Bundle.module.url(forResource: "Microgramma D Extended Bold", withExtension: "otf") {
-            registerFont(at: fontURL, name: "Microgramma")
-        } else if let fontURL = Bundle.module.url(forResource: "Microgramma D Extended Bold", withExtension: "otf", subdirectory: "Fonts") {
-            registerFont(at: fontURL, name: "Microgramma")
+        if let fontURL = Bundle.module.url(forResource: "Microgramma D Extended Bold", withExtension: "otf")
+            ?? Bundle.module.url(forResource: "Microgramma D Extended Bold", withExtension: "otf", subdirectory: "Fonts"),
+           registerFont(at: fontURL, name: "Microgramma") {
+            registeredCount += 1
+        } else {
+            failed.append("Microgramma D Extended Bold.otf")
         }
         
         // Register Karu fonts - only the actual files that exist
@@ -150,75 +152,44 @@ public struct CustomFont {
                 }
             }
             
-            if !registered {
-                print("WARNING: Could not find or register font: \(fontName).\(ext)")
+            if registered {
+                registeredCount += 1
+            } else {
+                failed.append("\(fontName).\(ext)")
             }
         }
-        
-        // Also try to list all font files in the bundle to debug
-        print("\n=== Searching for font files in bundle ===")
-        if let fontsPath = Bundle.module.resourcePath {
-            let fileManager = FileManager.default
-            if let enumerator = fileManager.enumerator(atPath: fontsPath) {
-                for case let file as String in enumerator {
-                    if file.lowercased().contains("karu") && (file.hasSuffix(".ttf") || file.hasSuffix(".otf")) {
-                        print("Found font file: \(file)")
-                    }
-                }
-            }
+
+        // One line when all is well; problems are spelled out (registerFont prints each error).
+        if failed.isEmpty {
+            print("michiUI fonts: registered \(registeredCount)")
+        } else {
+            print("michiUI fonts: registered \(registeredCount), WARNING could not register \(failed.joined(separator: ", "))")
         }
-        print("==========================================\n")
-        
-        // After registration, list all available fonts
-        print("\n=== All Available Fonts ===")
-        let matching = PlatformFontRegistry.matchingFontFamilies { family, fonts in
-            family.lowercased().contains("karu") || fonts.contains(where: { $0.lowercased().contains("karu") })
-        }
-        for (family, fonts) in matching {
-            print("Family: \(family)")
-            for font in fonts {
-                print("  - \(font)")
-            }
-        }
-        print("===========================\n")
     }
     
     @discardableResult
     private static func registerFont(at url: URL, name: String) -> Bool {
-        print("Attempting to register font: \(name) from \(url.lastPathComponent)")
-        
         guard let fontDataProvider = CGDataProvider(url: url as CFURL),
               let font = CGFont(fontDataProvider) else {
-            print("  ERROR: Could not create CGFont from URL")
+            print("michiUI fonts: ERROR could not read \(url.lastPathComponent) (\(name))")
             return false
         }
-        
-        // Get the PostScript name before registration
-        if let postScriptName = font.postScriptName {
-            print("  PostScript name: \(postScriptName)")
-        }
-        
+
         var error: Unmanaged<CFError>?
         let success = CTFontManagerRegisterGraphicsFont(font, &error)
-        
+
         if success {
-            print("  SUCCESS: Font registered")
-            // Verify it's available
-            if let postScriptName = font.postScriptName as String? {
-                if PlatformFontRegistry.isFontAvailable(named: postScriptName) {
-                    print("  Verified: Font is available as '\(postScriptName)'")
-                } else {
-                    print("  WARNING: Font registered but not found by name '\(postScriptName)'")
-                }
+            // Registered but unusable by name would silently fall back to the system font.
+            if let postScriptName = font.postScriptName as String?,
+               !PlatformFontRegistry.isFontAvailable(named: postScriptName) {
+                print("michiUI fonts: WARNING \(name) registered but not found by name '\(postScriptName)'")
             }
+        } else if let error = error?.takeRetainedValue() {
+            print("michiUI fonts: ERROR could not register \(name) - \(error)")
         } else {
-            if let error = error?.takeRetainedValue() {
-                print("  ERROR: Failed to register font - \(error)")
-            } else {
-                print("  ERROR: Failed to register font (unknown error)")
-            }
+            print("michiUI fonts: ERROR could not register \(name) (unknown error)")
         }
-        
+
         return success
     }
 }
